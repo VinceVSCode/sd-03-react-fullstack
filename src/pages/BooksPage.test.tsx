@@ -92,3 +92,54 @@ test('an error is shown, and Try again loads the list again', async () => {
   expect(await screen.findByText('Dune')).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+
+test('a book is deleted after confirming, and the list reloads', async () => {
+  const books = [makeBook(1, { title: 'Dune' }), makeBook(2, { title: 'Emma' })]
+  const api = mockApi({
+    'GET /books': (request) => pageOf(books, request, bookMatches),
+    'DELETE /books/:id': ({ params }) => {
+      books.splice(books.findIndex((b) => b.id === params.id), 1)
+      return { status: 204 }
+    },
+  })
+  const { user } = renderApp('/books')
+  await user.click(await screen.findByRole('button', { name: 'Delete Dune' }))
+  const dialog = screen.getByRole('alertdialog', { name: 'Delete this book?' })
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  await user.click(within(dialog).getByRole('button', { name: 'Delete book' }))
+
+  expect(await screen.findByRole('status')).toHaveTextContent('Deleted “Dune”.')
+  expect(await screen.findByText('Showing 1–1 of 1')).toBeInTheDocument()
+  expect(api.calls.filter((call) => call.key === 'DELETE /books/:id')).toHaveLength(1)
+})
+
+test('Cancel and Escape close the dialog without deleting', async () => {
+  const api = mockBooks()
+  const { user } = renderApp('/books')
+  await user.click(await screen.findByRole('button', { name: 'Delete Dune' }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Delete Dune' })).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Delete Dune' }))
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(api.calls.some((call) => call.method === 'DELETE')).toBe(false)
+})
+
+test('a book with loans cannot be deleted, and the API says why', async () => {
+  mockApi({
+    'GET /books': (request) => pageOf(BOOKS, request, bookMatches),
+    'DELETE /books/:id': () => ({
+      status: 409,
+      body: { detail: 'Book 2 has loans, so it cannot be deleted' },
+    }),
+  })
+  const { user } = renderApp('/books')
+  await user.click(await screen.findByRole('button', { name: 'Delete Emma' }))
+  await user.click(screen.getByRole('button', { name: 'Delete book' }))
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Book 2 has loans, so it cannot be deleted',
+  )
+  expect(screen.getByText('Emma')).toBeInTheDocument()
+})

@@ -1,6 +1,12 @@
-/** The books: a paged list with search and an availability filter. */
+/** The books: a paged list with search and an availability filter, and delete. */
 
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { messageOf } from '../api/errors.ts'
+import type { Book } from '../api/types.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import Flash from '../components/Flash.tsx'
 import Pagination from '../components/Pagination.tsx'
 import SearchForm from '../components/SearchForm.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
@@ -27,11 +33,40 @@ export default function BooksPage() {
     `${q}|${show}|${offset}`,
   )
 
+  const [deleting, setDeleting] = useState<Book | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function deleteBook(book: Book) {
+    setBusy(true)
+    try {
+      await api.books.remove(book.id)
+      setMessage({ ok: true, text: `Deleted “${book.title}”.` })
+      books.reload()
+    } catch (reason) {
+      setMessage({ ok: false, text: messageOf(reason) })
+    } finally {
+      setBusy(false)
+      setDeleting(null)
+    }
+  }
+
   return (
     <>
       <div className="page-head">
         <h1>Books</h1>
+        <Link className="button button-primary" to="/books/new">
+          Add a book
+        </Link>
       </div>
+
+      {message ? (
+        <p className={message.ok ? 'notice notice-ok' : 'notice notice-error'} role="status">
+          {message.text}
+        </p>
+      ) : (
+        <Flash />
+      )}
 
       <div className="toolbar">
         <SearchForm
@@ -68,6 +103,9 @@ export default function BooksPage() {
                   <th scope="col">Year</th>
                   <th scope="col">ISBN</th>
                   <th scope="col">Status</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -81,6 +119,26 @@ export default function BooksPage() {
                       <span className={book.available ? 'badge badge-ok' : 'badge badge-warn'}>
                         {book.available ? 'Available' : 'On loan'}
                       </span>
+                    </td>
+                    <td className="actions">
+                      <Link
+                        className="button"
+                        to={`/books/${book.id}/edit`}
+                        aria-label={`Edit ${book.title}`}
+                      >
+                        Edit
+                      </Link>
+                      <button
+                        className="button button-danger"
+                        type="button"
+                        aria-label={`Delete ${book.title}`}
+                        onClick={() => {
+                          setMessage(null)
+                          setDeleting(book)
+                        }}
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -97,6 +155,21 @@ export default function BooksPage() {
           offset={offset}
           onOffset={(next) => update({ offset: next })}
         />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Delete this book?"
+          confirmLabel="Delete book"
+          busy={busy}
+          onConfirm={() => deleteBook(deleting)}
+          onCancel={() => setDeleting(null)}
+        >
+          <p>
+            “{deleting.title}” by {deleting.author} will be removed from the catalogue. A book
+            that has ever been lent cannot be deleted.
+          </p>
+        </ConfirmDialog>
       )}
     </>
   )
