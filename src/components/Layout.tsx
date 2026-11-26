@@ -1,12 +1,14 @@
 /** The frame around every signed-in page: the header, the navigation and sign-out. */
 
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth.ts'
+import ErrorBoundary from './ErrorBoundary.tsx'
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 
 export default function Layout() {
   const { session, logOut } = useAuth()
+  const { pathname } = useLocation()
 
   return (
     <>
@@ -34,7 +36,10 @@ export default function Layout() {
         </div>
       </header>
       <main id="main" className="page" tabIndex={-1}>
-        <Outlet />
+        {/* A new page starts with a fresh boundary, so one crash does not block the others. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </>
   )
