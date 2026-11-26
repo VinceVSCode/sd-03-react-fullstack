@@ -11,7 +11,21 @@ a choice made by the project owner; the others were made while building it.
 | 2026-11-26 | Full member screens: list, search, add, edit, delete (owner) | a member picker only, full member screens | The librarian manages everything SD-02 offers from the app. |
 | 2026-11-26 | The tools that replace `ruff` and `pytest`: oxlint, `tsc` and Vitest | ESLint with typescript-eslint | Vite's React template uses TypeScript 7 and oxlint. typescript-eslint does not support TypeScript 7 yet; oxlint has the React hooks rules and needs no TypeScript parser. `tsc` checks the types, Vitest with React Testing Library runs the tests. |
 | 2026-11-26 | No extra libraries for data fetching, forms or API mocks | TanStack Query, React Hook Form, MSW | The app is small, and plain React shows how loading, errors and forms work. Tests replace `fetch` with a small fake API. |
+| 2026-11-26 | nginx serves the app and passes `/api/` on to SD-02 | CORS settings in SD-02, the app calling port 8000 directly | The browser talks to one address, SD-02 stays unchanged, and the content security policy can allow `'self'` only. |
+| 2026-11-26 | A list's search, filter and page live in the address | component state | A reload, a shared link and the Back button keep them. |
+| 2026-11-26 | A search runs when it is submitted, not on each key press | search as you type | One request per search, and no slow answer can arrive out of order. |
+| 2026-11-26 | Loans show titles and names by fetching each book and member once per page visit | an SD-02 endpoint that returns loans with titles and names | SD-02 stays unchanged. A page of 10 loans needs at most 20 small requests, sent together. |
+| 2026-11-26 | Deleting and returning ask first, in a dialog | act at once | Neither can be undone through the API. |
+| 2026-11-26 | Compose reads `.env.example`, and a `.env` file overrides it | require copying `.env.example` first | `docker compose up` works on the first run; the values are local-only demo values. |
 
 ## Trade-offs
 
-- [Filled in as the project is built.]
+- The token is in `sessionStorage`, which a script on the page could read. The content security
+  policy allows scripts from the app only. An httpOnly cookie would be safer, but needs changes
+  to SD-02.
+- The session ends 20 minutes after sign-in even while the librarian works. That is simple
+  and predictable. A session that extends with activity needs token refresh in SD-02.
+- Fetching each book and member for the loan list costs extra requests. In exchange, SD-02
+  needs no new endpoint.
+- Tests use a fake API, so they are fast and need no server, but they trust that the fake
+  behaves like SD-02. The smoke test and the manual walk-through check the real API.
