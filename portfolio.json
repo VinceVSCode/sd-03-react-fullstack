@@ -1,0 +1,14 @@
+{
+  "id": "sd-03",
+  "title": "React Full-Stack Mini App",
+  "track": "software-developer",
+  "summary": "A librarian's web app for the SD-02 Library API: sign in, then manage books, members and loans.",
+  "skills": ["React", "TypeScript", "State Management", "REST APIs", "Frontend Testing"],
+  "repo": "https://github.com/VinceVSCode/sd-03-react-fullstack",
+  "demo_url": null,
+  "thumbnail": "docs/media/thumbnail.png",
+  "demo_media": "docs/media/demo.png",
+  "run_command": "docker compose up",
+  "status": "in-progress",
+  "version": "0.1.0"
+}
