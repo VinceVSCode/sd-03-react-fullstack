@@ -1,0 +1,71 @@
+# Keep this file to what a local run on another machine needs.
+# `docker compose up` starts the database, the SD-02 API with demo data, and the app:
+# open http://localhost:8080. Settings come from .env.example; a .env file overrides them.
+x-settings: &settings
+  env_file:
+    - path: .env.example
+    - path: .env
+      required: false
+
+services:
+  db:
+    image: postgres:18-alpine
+    <<: *settings
+    volumes:
+      - library-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The SD-02 Library API, from its published image. It runs its migrations at start-up.
+  api:
+    image: ghcr.io/vincevscode/sd-02-library-api:1.0.1
+    <<: *settings
+    environment:
+      POSTGRES_HOST: db
+    ports:
+      - "8000:8000" # the API's own page: http://localhost:8000/docs
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # Adds the demo librarian, books, members and loans once; later runs change nothing.
+  seed:
+    image: ghcr.io/vincevscode/sd-02-library-api:1.0.1
+    <<: *settings
+    environment:
+      POSTGRES_HOST: db
+    command: ["python", "scripts/seed.py"]
+    restart: "no"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  library-data:
