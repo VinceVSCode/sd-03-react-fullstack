@@ -98,6 +98,20 @@ export default function MembersPage() {
                     <td className="actions">
                       <Link
                         className="button"
+                        to={`/loans/new?member_id=${member.id}`}
+                        aria-label={`Lend a book to ${member.name}`}
+                      >
+                        Lend
+                      </Link>
+                      <Link
+                        className="button"
+                        to={`/loans?member_id=${member.id}&show=all`}
+                        aria-label={`Loans of ${member.name}`}
+                      >
+                        Loans
+                      </Link>
+                      <Link
+                        className="button"
                         to={`/members/${member.id}/edit`}
                         aria-label={`Edit ${member.name}`}
                       >

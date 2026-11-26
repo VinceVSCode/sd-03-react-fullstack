@@ -121,6 +121,23 @@ export default function BooksPage() {
                       </span>
                     </td>
                     <td className="actions">
+                      {book.available ? (
+                        <Link
+                          className="button"
+                          to={`/loans/new?book_id=${book.id}`}
+                          aria-label={`Lend ${book.title}`}
+                        >
+                          Lend
+                        </Link>
+                      ) : (
+                        <Link
+                          className="button"
+                          to={`/loans?book_id=${book.id}`}
+                          aria-label={`Loan of ${book.title}`}
+                        >
+                          Loan
+                        </Link>
+                      )}
                       <Link
                         className="button"
                         to={`/books/${book.id}/edit`}

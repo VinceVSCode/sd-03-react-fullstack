@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import Layout from '../components/Layout.tsx'
 import BookFormPage from '../pages/BookFormPage.tsx'
 import BooksPage from '../pages/BooksPage.tsx'
+import LendPage from '../pages/LendPage.tsx'
 import LoansPage from '../pages/LoansPage.tsx'
 import LoginPage from '../pages/LoginPage.tsx'
 import MemberFormPage from '../pages/MemberFormPage.tsx'
@@ -25,6 +26,7 @@ export default function AppRoutes() {
           <Route path="members/new" element={<MemberFormPage />} />
           <Route path="members/:id/edit" element={<MemberFormPage />} />
           <Route path="loans" element={<LoansPage />} />
+          <Route path="loans/new" element={<LendPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

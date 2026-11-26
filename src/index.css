@@ -497,3 +497,69 @@ td.actions .button {
 .dialog-actions {
   justify-content: flex-end;
 }
+
+/* Lending: record pickers and list filters */
+
+.form-wide {
+  max-width: 44rem;
+}
+
+.picker {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem 1rem;
+  margin: 0 0 var(--space);
+}
+
+.picker legend {
+  font-weight: 600;
+  padding: 0 0.35rem;
+}
+
+.picker .search {
+  margin-bottom: 0.75rem;
+}
+
+.picker-chosen,
+.picker-results li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.picker-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.picker-results li {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.picker-results li:last-child {
+  border-bottom: none;
+}
+
+.picker .empty {
+  padding: var(--space);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.filter-chip .button {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.85rem;
+  border-radius: 999px;
+}
