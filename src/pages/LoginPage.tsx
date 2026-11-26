@@ -1,11 +1,19 @@
 /** The sign-in form. */
 
 import { useState, type FormEvent } from 'react'
+import { Navigate, useLocation } from 'react-router'
 import { messageOf } from '../api/errors.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import type { FromState } from '../routes/RequireAuth.tsx'
+
+/** Return only to a page of this app, never to another site. */
+function safeReturnPath(from: string | undefined): string {
+  return from?.startsWith('/') && !from.startsWith('//') && from !== '/login' ? from : '/books'
+}
 
 export default function LoginPage() {
-  const { logIn, notice, clearNotice } = useAuth()
+  const { session, logIn, notice, clearNotice } = useAuth()
+  const location = useLocation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -22,6 +30,12 @@ export default function LoginPage() {
       setError(messageOf(reason))
       setBusy(false)
     }
+  }
+
+  // Signed in (now, or already): go back to the page that asked for sign-in.
+  if (session) {
+    const from = (location.state as FromState | null)?.from
+    return <Navigate to={safeReturnPath(from)} replace />
   }
 
   return (

@@ -8,8 +8,6 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [react()],
-  // Relative asset paths, so the built app works from any folder.
-  base: './',
   server: {
     port: 5173,
     proxy: {
