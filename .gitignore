@@ -4,6 +4,9 @@ dist/
 coverage/
 *.tsbuildinfo
 
+# The admin service's saved data when run outside Docker
+admin/data/
+
 # Environments and secrets
 .env
 .env.*

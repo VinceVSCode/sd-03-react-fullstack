@@ -18,6 +18,8 @@ export default defineConfig({
     },
   },
   test: {
+    // The admin service in admin/ has its own tests, run in Node.
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
