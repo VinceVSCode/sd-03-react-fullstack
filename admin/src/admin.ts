@@ -9,6 +9,7 @@
  *   POST   /admin/librarians/{id}/disable   stop them signing in (and their token working)
  *   POST   /admin/librarians/{id}/enable    let them in again
  *   GET    /admin/changes                   the history, newest first (?username, limit, offset)
+ *   POST   /admin/changes/{id}/revert       undo a librarian's change (409 with the reason if not)
  *
  * Every route except status and login needs the admin's token.
  */
@@ -18,6 +19,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { HttpError, jsonOf, sendError, sendJson } from './http.ts'
 import { Conflict, type Librarian, type Library } from './library.ts'
 import { hashPassword } from './passwords.ts'
+import { RevertRefused, revertChange } from './revert.ts'
 import type { AdminStore, Change } from './store.ts'
 import { bearerToken, type AdminTokens } from './tokens.ts'
 
@@ -166,6 +168,15 @@ export async function handleAdmin(
       const paging = pagingFrom(url.searchParams)
       const username = url.searchParams.get('username') || undefined
       sendJson(response, 200, { ...context.store.list({ username, ...paging }), ...paging })
+      return
+    }
+    case 'POST /changes/:id/revert': {
+      try {
+        sendJson(response, 200, await revertChange(context.store, context.library, admin, idFrom(parts[1])))
+      } catch (error) {
+        if (!(error instanceof RevertRefused)) throw error
+        sendJson(response, 409, { detail: error.message, current: error.current })
+      }
       return
     }
     default:
