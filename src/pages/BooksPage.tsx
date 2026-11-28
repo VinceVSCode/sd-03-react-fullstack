@@ -11,7 +11,7 @@ import Pagination from '../components/Pagination.tsx'
 import SearchForm from '../components/SearchForm.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
-import { useListParams } from '../hooks/useListParams.ts'
+import { useListParams, usePageInRange } from '../hooks/useListParams.ts'
 
 type Availability = '' | 'available' | 'lent'
 
@@ -32,6 +32,7 @@ export default function BooksPage() {
     (signal) => api.books.list({ q, available, limit, offset }, signal),
     `${q}|${show}|${offset}`,
   )
+  const movingPage = usePageInRange(books.data, offset, update)
 
   const [deleting, setDeleting] = useState<Book | null>(null)
   const [busy, setBusy] = useState(false)
@@ -87,9 +88,9 @@ export default function BooksPage() {
       </div>
 
       {books.error && <ErrorNotice message={books.error} onRetry={books.reload} />}
-      {books.loading && !books.data && <Loading what="books" />}
+      {((books.loading && !books.data) || movingPage) && <Loading what="books" />}
 
-      {books.data &&
+      {books.data && !movingPage &&
         (books.data.items.length === 0 ? (
           <Empty>{q || show ? 'No books match.' : 'There are no books yet.'}</Empty>
         ) : (
@@ -164,7 +165,7 @@ export default function BooksPage() {
           </div>
         ))}
 
-      {books.data && (
+      {books.data && !movingPage && (
         <Pagination
           label="books"
           total={books.data.total}

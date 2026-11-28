@@ -135,3 +135,10 @@ test('a member that does not exist cannot be edited', async () => {
   renderApp('/members/42/edit')
   expect(await screen.findByRole('alert')).toHaveTextContent('Member 42 does not exist')
 })
+
+test('a page of members past the end moves to the last page', async () => {
+  mockMembers(Array.from({ length: 4 }, (_, i) => makeMember(i + 1)))
+  renderApp('/members?offset=50')
+  expect(await screen.findByText('Showing 1–4 of 4')).toBeInTheDocument()
+  expect(screen.queryByText('There are no members yet.')).not.toBeInTheDocument()
+})

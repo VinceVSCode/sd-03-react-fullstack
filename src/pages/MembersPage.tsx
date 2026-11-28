@@ -11,7 +11,7 @@ import Pagination from '../components/Pagination.tsx'
 import SearchForm from '../components/SearchForm.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
-import { useListParams } from '../hooks/useListParams.ts'
+import { useListParams, usePageInRange } from '../hooks/useListParams.ts'
 import { formatDate } from '../text/dates.ts'
 
 export default function MembersPage() {
@@ -23,6 +23,7 @@ export default function MembersPage() {
     (signal) => api.members.list({ q, limit, offset }, signal),
     `${q}|${offset}`,
   )
+  const movingPage = usePageInRange(members.data, offset, update)
 
   const [deleting, setDeleting] = useState<Member | null>(null)
   const [busy, setBusy] = useState(false)
@@ -70,9 +71,9 @@ export default function MembersPage() {
       </div>
 
       {members.error && <ErrorNotice message={members.error} onRetry={members.reload} />}
-      {members.loading && !members.data && <Loading what="members" />}
+      {((members.loading && !members.data) || movingPage) && <Loading what="members" />}
 
-      {members.data &&
+      {members.data && !movingPage &&
         (members.data.items.length === 0 ? (
           <Empty>{q ? 'No members match.' : 'There are no members yet.'}</Empty>
         ) : (
@@ -136,7 +137,7 @@ export default function MembersPage() {
           </div>
         ))}
 
-      {members.data && (
+      {members.data && !movingPage && (
         <Pagination
           label="members"
           total={members.data.total}

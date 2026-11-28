@@ -10,7 +10,7 @@ import Flash from '../components/Flash.tsx'
 import Pagination from '../components/Pagination.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
-import { useListParams } from '../hooks/useListParams.ts'
+import { useListParams, usePageInRange } from '../hooks/useListParams.ts'
 import { useNames, type Names } from '../hooks/useNames.ts'
 import { formatDate } from '../text/dates.ts'
 
@@ -40,6 +40,7 @@ export default function LoansPage() {
       ),
     `${show}|${memberId}|${bookId}|${offset}`,
   )
+  const movingPage = usePageInRange(loans.data, offset, update)
   const names = useNames(api, loans.data?.items, { book: bookId, member: memberId })
 
   const [returning, setReturning] = useState<Loan | null>(null)
@@ -110,9 +111,9 @@ export default function LoansPage() {
       </div>
 
       {loans.error && <ErrorNotice message={loans.error} onRetry={loans.reload} />}
-      {loans.loading && !loans.data && <Loading what="loans" />}
+      {((loans.loading && !loans.data) || movingPage) && <Loading what="loans" />}
 
-      {loans.data &&
+      {loans.data && !movingPage &&
         (loans.data.items.length === 0 ? (
           <Empty>{show === 'open' ? 'No books are out on loan.' : 'No loans match.'}</Empty>
         ) : (
@@ -167,7 +168,7 @@ export default function LoansPage() {
           </div>
         ))}
 
-      {loans.data && (
+      {loans.data && !movingPage && (
         <Pagination
           label="loans"
           total={loans.data.total}

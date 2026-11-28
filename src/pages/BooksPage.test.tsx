@@ -143,3 +143,36 @@ test('a book with loans cannot be deleted, and the API says why', async () => {
   )
   expect(screen.getByText('Emma')).toBeInTheDocument()
 })
+
+test('a page past the end of the list moves to the last page', async () => {
+  const api = mockBooks()
+  renderApp('/books?offset=50')
+  expect(await screen.findByText('Showing 11–14 of 14')).toBeInTheDocument()
+  expect(rowTitles()).toEqual(['Book 11', 'Book 12', 'Book 13', 'Book 14'])
+  expect(screen.queryByText('There are no books yet.')).not.toBeInTheDocument()
+  expect(api.calls.at(-1)?.query.get('offset')).toBe('10')
+})
+
+test('a page in the address starts at a multiple of ten', async () => {
+  mockBooks()
+  renderApp('/books?offset=7')
+  expect(await screen.findByText('Showing 1–10 of 14')).toBeInTheDocument()
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+})
+
+test('deleting the only book on the last page moves to the page before', async () => {
+  const books = Array.from({ length: 11 }, (_, i) => makeBook(i + 1))
+  mockApi({
+    'GET /books': (request) => pageOf(books, request, bookMatches),
+    'DELETE /books/:id': ({ params }) => {
+      books.splice(books.findIndex((b) => b.id === params.id), 1)
+      return { status: 204 }
+    },
+  })
+  const { user } = renderApp('/books?offset=10')
+  await user.click(await screen.findByRole('button', { name: 'Delete Book 11' }))
+  await user.click(screen.getByRole('button', { name: 'Delete book' }))
+  expect(await screen.findByText('Showing 1–10 of 10')).toBeInTheDocument()
+  expect(screen.getByText('Page 1 of 1')).toBeInTheDocument()
+  expect(screen.queryByText('There are no books yet.')).not.toBeInTheDocument()
+})

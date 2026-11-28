@@ -111,3 +111,10 @@ test('with no open loans, the page says so', async () => {
   renderApp('/loans')
   expect(await screen.findByText('No books are out on loan.')).toBeInTheDocument()
 })
+
+test('a page of loans past the end moves to the last page', async () => {
+  mockLoans()
+  renderApp('/loans?show=all&offset=40')
+  expect(await screen.findByText(/^Showing 1–\d+ of \d+$/)).toBeInTheDocument()
+  expect(screen.queryByText('No loans match.')).not.toBeInTheDocument()
+})
