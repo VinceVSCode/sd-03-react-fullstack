@@ -54,6 +54,9 @@ services:
 
   web:
     build: .
+    # Rebuild the app on every `docker compose up`, so a `git pull` is always picked up.
+    # Docker's build cache makes this quick when nothing changed.
+    pull_policy: build
     ports:
       - "8080:8080"
     depends_on:
