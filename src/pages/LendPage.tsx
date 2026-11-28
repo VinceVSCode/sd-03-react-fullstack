@@ -78,6 +78,26 @@ function NoChoice({ message }: { message?: string }) {
   )
 }
 
+/** Whether the chosen book can be lent: green Available or orange Loaned. */
+function bookTag(book: Book) {
+  return book.available ? (
+    <span className="badge badge-ok">Available</span>
+  ) : (
+    <span className="badge badge-warn">Loaned</span>
+  )
+}
+
+/** Why a book on loan cannot be chosen, with a link to its loan. */
+function bookNote(book: Book) {
+  if (book.available) return null
+  return (
+    <p className="field-error">
+      This book is on loan, so it cannot be lent. Choose another book, or{' '}
+      <Link to={`/loans?book_id=${book.id}`}>see its loan</Link>.
+    </p>
+  )
+}
+
 function LendForm(props: { book: Book | null; member: Member | null }) {
   const { api } = useAuth()
   const navigate = useNavigate()
@@ -130,6 +150,8 @@ function LendForm(props: { book: Book | null; member: Member | null }) {
           searchLabel="Search available books"
           search={(q, signal) => api.books.list({ q, available: true, limit: PICKER_SIZE }, signal)}
           describe={(b) => ({ name: b.title, detail: `${b.author} · ISBN ${b.isbn}` })}
+          tag={bookTag}
+          note={bookNote}
           selected={book}
           onSelect={setBook}
           emptyText="No available books match."
@@ -158,7 +180,11 @@ function LendForm(props: { book: Book | null; member: Member | null }) {
         />
 
         <div className="form-actions">
-          <button className="button button-primary" type="submit" disabled={busy}>
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={busy || book?.available === false}
+          >
             {busy ? 'Lending…' : 'Lend book'}
           </button>
           <Link className="button" to="/loans">

@@ -99,9 +99,35 @@ test('a book and a member must be chosen, and the length must be 1 to 60 days', 
   expect(api.calls.some((call) => call.method === 'POST')).toBe(false)
 })
 
-test('a book lent meanwhile is refused with the API message', async () => {
+test('a book on loan is tagged Loaned, and Lend book is disabled', async () => {
+  const api = mockLending()
+  renderApp('/loans/new?book_id=2&member_id=1')
+  const book = await screen.findByRole('group', { name: 'Book' })
+  expect(within(book).getByText('Loaned')).toHaveClass('badge-warn')
+  expect(within(book).getByText(/This book is on loan/)).toBeInTheDocument()
+  expect(within(book).getByRole('link', { name: 'see its loan' })).toHaveAttribute(
+    'href',
+    '/loans?book_id=2',
+  )
+  expect(screen.getByRole('button', { name: 'Lend book' })).toBeDisabled()
+  expect(api.calls.some((call) => call.method === 'POST')).toBe(false)
+})
+
+test('an available book is tagged Available', async () => {
   mockLending()
-  const { user } = renderApp('/loans/new?book_id=2&member_id=1')
+  renderApp('/loans/new?book_id=1')
+  const book = await screen.findByRole('group', { name: 'Book' })
+  expect(within(book).getByText('Available')).toHaveClass('badge-ok')
+  expect(screen.getByRole('button', { name: 'Lend book' })).toBeEnabled()
+})
+
+test('a book lent by someone else meanwhile is refused with the API message', async () => {
+  mockApi({
+    'GET /books/:id': () => ({ body: BOOKS[0] }),
+    'GET /members/:id': () => ({ body: MEMBERS[0] }),
+    'POST /loans': () => ({ status: 409, body: { detail: 'This book is already lent' } }),
+  })
+  const { user } = renderApp('/loans/new?book_id=1&member_id=1')
   await user.click(await screen.findByRole('button', { name: 'Lend book' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('This book is already lent')
 })

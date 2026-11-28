@@ -3,7 +3,7 @@
  * It sits inside the lending form, so it uses no <form> of its own: Enter searches.
  */
 
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Page } from '../api/types.ts'
 import { useApiData } from '../hooks/useApiData.ts'
 import { Empty, ErrorNotice, Loading } from './Status.tsx'
@@ -14,6 +14,10 @@ interface Props<T extends { id: number }> {
   /** Search the API; `q` may be empty, which lists the first few. */
   search: (q: string, signal: AbortSignal) => Promise<Page<T>>
   describe: (item: T) => { name: string; detail: string }
+  /** A status tag shown next to the chosen record, such as Available or Loaned. */
+  tag?: (item: T) => ReactNode
+  /** A note under the chosen record, such as why it cannot be used. */
+  note?: (item: T) => ReactNode
   selected: T | null
   onSelect: (item: T | null) => void
   emptyText: string
@@ -25,6 +29,8 @@ export default function Picker<T extends { id: number }>({
   searchLabel,
   search,
   describe,
+  tag,
+  note,
   selected,
   onSelect,
   emptyText,
@@ -42,6 +48,7 @@ export default function Picker<T extends { id: number }>({
         <div className="picker-chosen">
           <span>
             <strong>{name}</strong> <span className="muted">{detail}</span>
+            {tag && <> {tag(selected)}</>}
           </span>
           <button
             className="button"
@@ -52,6 +59,7 @@ export default function Picker<T extends { id: number }>({
             Change
           </button>
         </div>
+        {note?.(selected)}
       </fieldset>
     )
   }
