@@ -40,6 +40,8 @@ check(
   'pages send a content security policy',
   (page.headers.get('content-security-policy') ?? '').includes("default-src 'self'"),
 )
+const server = page.headers.get('server') ?? ''
+check('pages do not show the nginx version', !/\d/.test(server), server)
 
 // 2. The API through the app's /api/ address.
 const health = await fetch(`${base}/api/health`)
