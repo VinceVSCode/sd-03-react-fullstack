@@ -189,3 +189,42 @@ test('a very large page number moves to the last page', async () => {
   renderApp('/books?offset=99999999999')
   expect(await screen.findByText('Showing 11–14 of 14')).toBeInTheDocument()
 })
+
+test('when another page fails to load, the old rows are not shown under the error', async () => {
+  let fail = false
+  mockApi({
+    'GET /books': (request) =>
+      fail ? { status: 500, body: null } : pageOf(BOOKS, request, bookMatches),
+  })
+  const { user } = renderApp('/books')
+  await screen.findByText('Dune')
+  fail = true
+  await user.click(screen.getByRole('button', { name: 'Next' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('error 500')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  expect(screen.queryByText('Dune')).not.toBeInTheDocument()
+
+  fail = false
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('Showing 11–14 of 14')).toBeInTheDocument()
+})
+
+test('when the same page fails to reload, its rows stay', async () => {
+  const books = [makeBook(1, { title: 'Dune' }), makeBook(2, { title: 'Emma' })]
+  let fail = false
+  mockApi({
+    'GET /books': (request) =>
+      fail ? { status: 500, body: null } : pageOf(books, request, bookMatches),
+    'DELETE /books/:id': ({ params }) => {
+      books.splice(books.findIndex((b) => b.id === params.id), 1)
+      fail = true
+      return { status: 204 }
+    },
+  })
+  const { user } = renderApp('/books')
+  await user.click(await screen.findByRole('button', { name: 'Delete Dune' }))
+  await user.click(screen.getByRole('button', { name: 'Delete book' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('error 500')
+  expect(screen.getByRole('table')).toBeInTheDocument()
+  expect(screen.getByText('Emma')).toBeInTheDocument()
+})
