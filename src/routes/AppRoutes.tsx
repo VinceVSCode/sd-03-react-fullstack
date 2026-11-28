@@ -5,6 +5,7 @@ import AdminLayout from '../admin/AdminLayout.tsx'
 import AdminLoginPage from '../admin/AdminLoginPage.tsx'
 import AdminNotFoundPage from '../admin/AdminNotFoundPage.tsx'
 import LibrariansPage from '../admin/LibrariansPage.tsx'
+import NewLibrarianPage from '../admin/NewLibrarianPage.tsx'
 import RequireAdmin from '../admin/RequireAdmin.tsx'
 import Layout from '../components/Layout.tsx'
 import BookFormPage from '../pages/BookFormPage.tsx'
@@ -28,6 +29,7 @@ export default function AppRoutes() {
         <Route element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/librarians" replace />} />
           <Route path="librarians" element={<LibrariansPage />} />
+          <Route path="librarians/new" element={<NewLibrarianPage />} />
           <Route path="*" element={<AdminNotFoundPage />} />
         </Route>
       </Route>
