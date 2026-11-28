@@ -17,7 +17,16 @@ store.load(log)
 const library = new PostgresLibrary(config.database)
 
 const server = createServer(
-  createHandler({ apiUrl: config.apiUrl, jwtSecret: config.jwtSecret, store, library, log }),
+  createHandler({
+    apiUrl: config.apiUrl,
+    jwtSecret: config.jwtSecret,
+    store,
+    library,
+    log,
+    admin: config.admin,
+    adminOffReason: config.adminOffReason,
+    sessionMinutes: config.sessionMinutes,
+  }),
 )
 server.listen(config.port, () => {
   log(`Listening on port ${config.port}; passing other requests to ${config.apiUrl}.`)

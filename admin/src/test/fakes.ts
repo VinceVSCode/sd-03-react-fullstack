@@ -185,6 +185,8 @@ export async function startAdmin(
   const apiUrl = options.apiUrl ?? (await listen(sd02.server))
   const store = new AdminStore(null)
   const logs: string[] = []
+  const admin =
+    options.admin === undefined ? { username: 'admin', password: 'admin-password-for-tests' } : options.admin
   const server = createServer(
     createHandler({
       apiUrl,
@@ -192,6 +194,9 @@ export async function startAdmin(
       store,
       library,
       log: (message) => logs.push(message),
+      admin,
+      adminOffReason: admin ? null : 'The admin is switched off.',
+      sessionMinutes: 20,
     }),
   )
   const url = await listen(server)
