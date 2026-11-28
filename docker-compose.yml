@@ -1,5 +1,6 @@
 # Keep this file to what a local run on another machine needs.
-# `docker compose up` starts the database, the SD-02 API with demo data, and the app:
+# `docker compose up` starts the database, the SD-02 API with demo data, the admin service
+# and the app:
 # open http://localhost:8080. Settings come from .env.example; a .env file overrides them.
 x-settings: &settings
   env_file:
@@ -52,6 +53,26 @@ services:
       api:
         condition: service_healthy
 
+  # The admin service: passes the app's API calls on to SD-02, records each librarian's
+  # change, and serves the admin's API. Its data is saved in the admin-data volume.
+  admin:
+    build: ./admin
+    pull_policy: build
+    <<: *settings
+    environment:
+      POSTGRES_HOST: db
+      API_URL: http://api:8000
+    volumes:
+      - admin-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8001/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
   web:
     build: .
     # Rebuild the app on every `docker compose up`, so a `git pull` is always picked up.
@@ -60,7 +81,7 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      api:
+      admin:
         condition: service_healthy
       seed:
         condition: service_completed_successfully
@@ -72,3 +93,4 @@ services:
 
 volumes:
   library-data:
+  admin-data:

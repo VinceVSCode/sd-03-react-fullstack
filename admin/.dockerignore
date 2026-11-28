@@ -1,3 +1,4 @@
 node_modules
 data
-*.test.ts
+src/test
+**/*.test.ts
