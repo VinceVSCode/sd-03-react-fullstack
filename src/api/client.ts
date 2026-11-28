@@ -54,10 +54,15 @@ async function readJson(answer: Response): Promise<unknown> {
   }
 }
 
-export function createApi(options: ApiOptions = {}) {
+/**
+ * A function that sends one request: it adds the token, turns failures into an ApiError,
+ * and calls `onUnauthorized` when the API refuses a token. Shared by the SD-02 client and
+ * the admin client.
+ */
+export function createRequest(options: ApiOptions = {}) {
   const baseUrl = (options.baseUrl ?? API_BASE_URL).replace(/\/$/, '')
 
-  async function request<T>(path: string, req: RequestOptions = {}): Promise<T> {
+  return async function request<T>(path: string, req: RequestOptions = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' }
     let body: string | undefined
     if (req.json !== undefined) {
@@ -90,8 +95,13 @@ export function createApi(options: ApiOptions = {}) {
     if (answer.status === 401 && token) options.onUnauthorized?.()
     throw errorFromAnswer(answer.status, data)
   }
+}
 
-  const signal = (s?: AbortSignal) => (s ? { signal: s } : {})
+/** `{ signal }` when there is one, for spreading into request options. */
+export const signal = (s?: AbortSignal) => (s ? { signal: s } : {})
+
+export function createApi(options: ApiOptions = {}) {
+  const request = createRequest(options)
 
   return {
     logIn(username: string, password: string): Promise<Token> {

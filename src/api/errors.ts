@@ -46,7 +46,15 @@ function fieldErrorsFrom(issues: ValidationIssue[]): FieldErrors {
 export function errorFromAnswer(status: number, body: unknown): ApiError {
   const detail = (body as { detail?: unknown } | null)?.detail
   if (typeof detail === 'string') {
-    return new ApiError(status, detail)
+    // The admin service sends its field messages as { detail, fields: { name: message } }.
+    const fields = (body as { fields?: unknown }).fields
+    const named =
+      fields && typeof fields === 'object'
+        ? Object.fromEntries(
+            Object.entries(fields).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+          )
+        : {}
+    return new ApiError(status, detail, named)
   }
   if (status === 422 && Array.isArray(detail)) {
     const fields = fieldErrorsFrom(detail as ValidationIssue[])

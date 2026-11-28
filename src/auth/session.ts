@@ -6,7 +6,9 @@
  */
 
 export const SESSION_MINUTES = 20
-const STORAGE_KEY = 'library.session'
+/** Where each kind of session is kept in sessionStorage. */
+export const STORAGE_KEY = 'library.session'
+export const ADMIN_STORAGE_KEY = 'library.admin'
 
 export interface Session {
   token: string
@@ -35,28 +37,28 @@ function isSession(value: unknown): value is Session {
 }
 
 /** The saved session, or null when there is none, it has ended, or it cannot be read. */
-export function loadSession(now: number = Date.now()): Session | null {
+export function loadSession(now: number = Date.now(), key: string = STORAGE_KEY): Session | null {
   try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null')
+    const saved: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
     if (isSession(saved) && !isExpired(saved, now)) return saved
   } catch {
     // Storage blocked, or not JSON: treat it as signed out.
   }
-  clearSession()
+  clearSession(key)
   return null
 }
 
-export function saveSession(session: Session): void {
+export function saveSession(session: Session, key: string = STORAGE_KEY): void {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+    sessionStorage.setItem(key, JSON.stringify(session))
   } catch {
     // Storage blocked: the session still works until the page is reloaded.
   }
 }
 
-export function clearSession(): void {
+export function clearSession(key: string = STORAGE_KEY): void {
   try {
-    sessionStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(key)
   } catch {
     // Nothing to clear.
   }

@@ -3,6 +3,7 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
+import { AdminProvider } from '../admin/AdminProvider.tsx'
 import { AuthProvider } from '../auth/AuthProvider.tsx'
 import AppRoutes from '../routes/AppRoutes.tsx'
 
@@ -16,13 +17,25 @@ export function signedIn(minutes = 20, token = 'test-token'): void {
   )
 }
 
+export const ADMIN = 'admin'
+
+/** Start as if the admin signed in a moment ago. */
+export function adminSignedIn(minutes = 20, token = 'admin-token'): void {
+  sessionStorage.setItem(
+    'library.admin',
+    JSON.stringify({ token, username: ADMIN, expiresAt: Date.now() + minutes * 60_000 }),
+  )
+}
+
 export function renderApp(path = '/') {
   const user = userEvent.setup()
   const view = render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
+      <AdminProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AdminProvider>
     </AuthProvider>,
   )
   return { user, ...view }

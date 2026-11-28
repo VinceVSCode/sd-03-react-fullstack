@@ -1,6 +1,11 @@
 /** Every page of the app and its address. */
 
 import { Navigate, Route, Routes } from 'react-router'
+import AdminLayout from '../admin/AdminLayout.tsx'
+import AdminLoginPage from '../admin/AdminLoginPage.tsx'
+import AdminNotFoundPage from '../admin/AdminNotFoundPage.tsx'
+import LibrariansPage from '../admin/LibrariansPage.tsx'
+import RequireAdmin from '../admin/RequireAdmin.tsx'
 import Layout from '../components/Layout.tsx'
 import BookFormPage from '../pages/BookFormPage.tsx'
 import BooksPage from '../pages/BooksPage.tsx'
@@ -16,6 +21,18 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+
+      {/* The admin's pages, with their own sign-in. */}
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin" element={<RequireAdmin />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<Navigate to="/admin/librarians" replace />} />
+          <Route path="librarians" element={<LibrariansPage />} />
+          <Route path="*" element={<AdminNotFoundPage />} />
+        </Route>
+      </Route>
+
+      {/* The librarian's pages. */}
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<Navigate to="/books" replace />} />

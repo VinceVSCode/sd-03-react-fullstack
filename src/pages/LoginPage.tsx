@@ -1,7 +1,7 @@
 /** The sign-in form. */
 
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { messageOf } from '../api/errors.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import type { FromState } from '../routes/RequireAuth.tsx'
@@ -79,6 +79,9 @@ export default function LoginPage() {
         <button className="button button-primary" type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        <p className="muted">
+          <Link to="/admin/login">Admin sign-in</Link>
+        </p>
       </form>
     </main>
   )

@@ -383,6 +383,23 @@ th {
   color: var(--danger);
 }
 
+/* The admin pages: an accent line under the header and an Admin badge by the name. */
+.topbar-admin {
+  border-bottom: 3px solid var(--accent);
+}
+
+.badge-admin {
+  background: var(--accent);
+  color: var(--accent-text);
+  vertical-align: middle;
+}
+
+.badge-muted {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
 .pagination {
   display: flex;
   flex-wrap: wrap;
