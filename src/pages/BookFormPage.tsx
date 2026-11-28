@@ -7,7 +7,7 @@ import type { Book } from '../api/types.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import FormField from '../components/FormField.tsx'
 import { flash } from '../components/flashState.ts'
-import { ErrorNotice, Loading } from '../components/Status.tsx'
+import { ErrorNotice, Loading, NotFound } from '../components/Status.tsx'
 import {
   changesFrom,
   checkBook,
@@ -17,21 +17,37 @@ import {
   type BookFormValues,
 } from '../forms/bookForm.ts'
 import { useApiData } from '../hooks/useApiData.ts'
+import { idFrom } from '../api/ids.ts'
 
 export default function BookFormPage() {
   const { id } = useParams()
-  return id ? <EditBook id={Number(id)} /> : <BookForm book={null} />
+  if (id === undefined) return <BookForm book={null} />
+  const bookId = idFrom(id)
+  return bookId === null ? <NoBook /> : <EditBook id={bookId} />
+}
+
+/** The address names no book that exists. */
+function NoBook({ message = 'There is no book at this address.' }: { message?: string }) {
+  return (
+    <NotFound
+      title="Book not found"
+      message={message}
+      backTo="/books"
+      backLabel="Back to the books"
+    />
+  )
 }
 
 function EditBook({ id }: { id: number }) {
   const { api } = useAuth()
   const book = useApiData((signal) => api.books.get(id, signal), String(id))
 
+  if (book.errorStatus === 404) return <NoBook message={book.error ?? undefined} />
   if (book.error) {
     return (
       <>
         <h1>Edit book</h1>
-        <ErrorNotice message={book.error} onRetry={book.reload} />
+        <ErrorNotice message={book.error} onRetry={book.retryable ? book.reload : undefined} />
         <Link to="/books">Back to the books</Link>
       </>
     )

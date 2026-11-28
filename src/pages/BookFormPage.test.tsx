@@ -117,7 +117,34 @@ test('a book that does not exist cannot be edited', async () => {
   mockBooks()
   renderApp('/books/99/edit')
   expect(await screen.findByRole('alert')).toHaveTextContent('Book 99 does not exist')
-  expect(screen.getByRole('link', { name: 'Back to the books' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Book not found' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Back to the books' })).toHaveAttribute('href', '/books')
+  // Trying again cannot help: the book does not exist.
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+})
+
+test('an address that cannot name a book says so without asking the API', async () => {
+  for (const id of ['abc', '0', '1.5', '99999999999']) {
+    const api = mockBooks()
+    const { unmount } = renderApp(`/books/${id}/edit`)
+    expect(screen.getByRole('heading', { name: 'Book not found' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('There is no book at this address.')
+    expect(screen.getByRole('link', { name: 'Back to the books' })).toBeInTheDocument()
+    expect(api.calls).toHaveLength(0)
+    unmount()
+  }
+})
+
+test('when the API cannot be reached, Try again is offered', async () => {
+  let fail = true
+  mockApi({
+    'GET /books/:id': () => (fail ? { status: 503, body: null } : { body: DUNE }),
+  })
+  const { user } = renderApp('/books/1/edit')
+  expect(await screen.findByRole('alert')).toHaveTextContent('error 503')
+  fail = false
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByDisplayValue('Dune')).toBeInTheDocument()
 })
 
 test('Cancel returns to the list without saving', async () => {

@@ -10,6 +10,7 @@ import Flash from '../components/Flash.tsx'
 import Pagination from '../components/Pagination.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
+import { idFrom } from '../api/ids.ts'
 import { useListParams, usePageInRange } from '../hooks/useListParams.ts'
 import { useNames, type Names } from '../hooks/useNames.ts'
 import { formatDate } from '../text/dates.ts'
@@ -17,10 +18,9 @@ import { formatDate } from '../text/dates.ts'
 type Show = 'open' | 'returned' | 'all'
 const OPEN: Record<Show, boolean | undefined> = { open: true, returned: false, all: undefined }
 
-/** A positive whole number from the address, or undefined. */
+/** A valid id from the address, or undefined (an invalid one is ignored). */
 function idParam(value: string | null): number | undefined {
-  const id = Number(value)
-  return Number.isInteger(id) && id > 0 ? id : undefined
+  return idFrom(value) ?? undefined
 }
 
 export default function LoansPage() {
@@ -110,7 +110,7 @@ export default function LoansPage() {
         )}
       </div>
 
-      {loans.error && <ErrorNotice message={loans.error} onRetry={loans.reload} />}
+      {loans.error && <ErrorNotice message={loans.error} onRetry={loans.retryable ? loans.reload : undefined} />}
       {((loans.loading && !loans.data) || movingPage) && <Loading what="loans" />}
 
       {loans.data && !movingPage &&

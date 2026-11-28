@@ -11,8 +11,9 @@ import { useAuth } from '../auth/useAuth.ts'
 import FormField from '../components/FormField.tsx'
 import { flash } from '../components/flashState.ts'
 import Picker from '../components/Picker.tsx'
-import { ErrorNotice, Loading } from '../components/Status.tsx'
+import { ErrorNotice, Loading, NotFound } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
+import { idFrom } from '../api/ids.ts'
 import { formatDate } from '../text/dates.ts'
 
 const PICKER_SIZE = 5
@@ -29,8 +30,10 @@ function dueDate(days: number): string {
 export default function LendPage() {
   const { api } = useAuth()
   const [params] = useSearchParams()
-  const bookId = Number(params.get('book_id')) || null
-  const memberId = Number(params.get('member_id')) || null
+  const bookParam = params.get('book_id')
+  const memberParam = params.get('member_id')
+  const bookId = idFrom(bookParam)
+  const memberId = idFrom(memberParam)
 
   // Load the book and member chosen in advance, if any.
   const chosen = useApiData(
@@ -41,17 +44,38 @@ export default function LendPage() {
     `${bookId}|${memberId}`,
   )
 
+  if ((bookParam !== null && bookId === null) || (memberParam !== null && memberId === null)) {
+    return <NoChoice message="The book or member in this address does not exist." />
+  }
+  if (chosen.errorStatus === 404) return <NoChoice message={chosen.error ?? undefined} />
   if (chosen.error) {
     return (
       <>
         <h1>Lend a book</h1>
-        <ErrorNotice message={chosen.error} onRetry={chosen.reload} />
+        <ErrorNotice message={chosen.error} onRetry={chosen.retryable ? chosen.reload : undefined} />
         <Link to="/loans/new">Start again</Link>
       </>
     )
   }
   if (!chosen.data) return <Loading what="the loan" />
   return <LendForm book={chosen.data.book} member={chosen.data.member} />
+}
+
+/** The book or member chosen in the address does not exist. */
+function NoChoice({ message }: { message?: string }) {
+  return (
+    <>
+      <NotFound
+        title="Lend a book"
+        message={message ?? 'The book or member in this address does not exist.'}
+        backTo="/loans/new"
+        backLabel="Start again"
+      />{' '}
+      <Link className="button" to="/loans">
+        Back to the loans
+      </Link>
+    </>
+  )
 }
 
 function LendForm(props: { book: Book | null; member: Member | null }) {

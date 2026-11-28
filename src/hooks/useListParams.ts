@@ -5,9 +5,22 @@
 
 import { useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router'
+import { MAX_ID } from '../api/ids.ts'
 import type { Page } from '../api/types.ts'
 
 export const PAGE_SIZE = 10
+
+/** The longest search text SD-02 accepts. */
+export const MAX_SEARCH = 200
+
+/**
+ * The search text from the address, as SD-02 accepts it: control characters (which it
+ * refuses) are removed and the text is cut to MAX_SEARCH characters.
+ */
+export function searchText(params: URLSearchParams): string {
+  // eslint-disable-next-line no-control-regex
+  return (params.get('q') ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, MAX_SEARCH)
+}
 
 type Changes = Record<string, string | number | null>
 
@@ -15,8 +28,9 @@ export function useListParams() {
   const [params, setParams] = useSearchParams()
 
   // A page always starts at a multiple of the page size (?offset=7 is the first page).
+  // SD-02 refuses an offset above MAX_ID; a page that far is past the end of any list.
   const asked = Math.max(0, Number.parseInt(params.get('offset') ?? '0', 10) || 0)
-  const offset = Math.floor(asked / PAGE_SIZE) * PAGE_SIZE
+  const offset = Math.floor(Math.min(asked, MAX_ID) / PAGE_SIZE) * PAGE_SIZE
 
   /**
    * Change some values. Any change other than the page goes back to the first page.

@@ -7,7 +7,7 @@ import type { Member } from '../api/types.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import FormField from '../components/FormField.tsx'
 import { flash } from '../components/flashState.ts'
-import { ErrorNotice, Loading } from '../components/Status.tsx'
+import { ErrorNotice, Loading, NotFound } from '../components/Status.tsx'
 import {
   checkMember,
   EMPTY_MEMBER,
@@ -17,21 +17,37 @@ import {
   type MemberFormValues,
 } from '../forms/memberForm.ts'
 import { useApiData } from '../hooks/useApiData.ts'
+import { idFrom } from '../api/ids.ts'
 
 export default function MemberFormPage() {
   const { id } = useParams()
-  return id ? <EditMember id={Number(id)} /> : <MemberForm member={null} />
+  if (id === undefined) return <MemberForm member={null} />
+  const memberId = idFrom(id)
+  return memberId === null ? <NoMember /> : <EditMember id={memberId} />
+}
+
+/** The address names no member that exists. */
+function NoMember({ message = 'There is no member at this address.' }: { message?: string }) {
+  return (
+    <NotFound
+      title="Member not found"
+      message={message}
+      backTo="/members"
+      backLabel="Back to the members"
+    />
+  )
 }
 
 function EditMember({ id }: { id: number }) {
   const { api } = useAuth()
   const member = useApiData((signal) => api.members.get(id, signal), String(id))
 
+  if (member.errorStatus === 404) return <NoMember message={member.error ?? undefined} />
   if (member.error) {
     return (
       <>
         <h1>Edit member</h1>
-        <ErrorNotice message={member.error} onRetry={member.reload} />
+        <ErrorNotice message={member.error} onRetry={member.retryable ? member.reload : undefined} />
         <Link to="/members">Back to the members</Link>
       </>
     )

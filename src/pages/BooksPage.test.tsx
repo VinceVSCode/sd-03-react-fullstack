@@ -176,3 +176,16 @@ test('deleting the only book on the last page moves to the page before', async (
   expect(screen.getByText('Page 1 of 1')).toBeInTheDocument()
   expect(screen.queryByText('There are no books yet.')).not.toBeInTheDocument()
 })
+
+test('values in the address that SD-02 would refuse are cleaned up first', async () => {
+  const api = mockBooks()
+  renderApp(`/books?q=${'a'.repeat(250)}%00`)
+  expect(await screen.findByText('No books match.')).toBeInTheDocument()
+  expect(api.calls.at(-1)?.query.get('q')).toBe('a'.repeat(200))
+})
+
+test('a very large page number moves to the last page', async () => {
+  mockBooks()
+  renderApp('/books?offset=99999999999')
+  expect(await screen.findByText('Showing 11–14 of 14')).toBeInTheDocument()
+})

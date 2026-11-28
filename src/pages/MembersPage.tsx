@@ -11,13 +11,13 @@ import Pagination from '../components/Pagination.tsx'
 import SearchForm from '../components/SearchForm.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
-import { useListParams, usePageInRange } from '../hooks/useListParams.ts'
+import { searchText, useListParams, usePageInRange } from '../hooks/useListParams.ts'
 import { formatDate } from '../text/dates.ts'
 
 export default function MembersPage() {
   const { api } = useAuth()
   const { params, offset, limit, update } = useListParams()
-  const q = params.get('q') ?? ''
+  const q = searchText(params)
 
   const members = useApiData(
     (signal) => api.members.list({ q, limit, offset }, signal),
@@ -70,7 +70,7 @@ export default function MembersPage() {
         />
       </div>
 
-      {members.error && <ErrorNotice message={members.error} onRetry={members.reload} />}
+      {members.error && <ErrorNotice message={members.error} onRetry={members.retryable ? members.reload : undefined} />}
       {((members.loading && !members.data) || movingPage) && <Loading what="members" />}
 
       {members.data && !movingPage &&

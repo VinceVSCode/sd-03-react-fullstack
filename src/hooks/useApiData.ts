@@ -1,7 +1,7 @@
 /** Load data from the API for a screen, with loading and error states. */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { messageOf } from '../api/errors.ts'
+import { ApiError, messageOf } from '../api/errors.ts'
 
 export interface ApiData<T> {
   /** The latest data. While new data loads, the previous data stays here. */
@@ -9,6 +9,13 @@ export interface ApiData<T> {
   /** True while a request is running (also when reloading data already shown). */
   loading: boolean
   error: string | null
+  /** The error's HTTP status (0 when the API could not be reached), or null. */
+  errorStatus: number | null
+  /**
+   * False when trying again cannot help: the API refused the request itself (for example
+   * 404, the item does not exist). True for a network failure or an API problem (5xx).
+   */
+  retryable: boolean
   /** Load again, for example after a change or with a Retry button. */
   reload: () => void
 }
@@ -18,6 +25,7 @@ interface Result<T> {
   key: string
   data: T | null
   error: string | null
+  errorStatus: number | null
 }
 
 /**
@@ -40,7 +48,9 @@ export function useApiData<T>(load: (signal: AbortSignal) => Promise<T>, key: st
     const controller = new AbortController()
     loadRef.current(controller.signal).then(
       (data) => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, data, error: null })
+        if (!controller.signal.aborted) {
+          setResult({ key: requestKey, data, error: null, errorStatus: null })
+        }
       },
       (reason: unknown) => {
         if (controller.signal.aborted) return
@@ -48,6 +58,7 @@ export function useApiData<T>(load: (signal: AbortSignal) => Promise<T>, key: st
           key: requestKey,
           data: previous?.data ?? null,
           error: messageOf(reason),
+          errorStatus: reason instanceof ApiError ? reason.status : null,
         }))
       },
     )
@@ -56,10 +67,13 @@ export function useApiData<T>(load: (signal: AbortSignal) => Promise<T>, key: st
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
   const loading = result?.key !== requestKey
+  const errorStatus = loading ? null : (result?.errorStatus ?? null)
   return {
     data: result?.data ?? null,
     loading,
     error: loading ? null : (result?.error ?? null),
+    errorStatus,
+    retryable: errorStatus === null || errorStatus === 0 || errorStatus >= 500,
     reload,
   }
 }

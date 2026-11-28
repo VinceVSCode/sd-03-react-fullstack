@@ -11,7 +11,7 @@ import Pagination from '../components/Pagination.tsx'
 import SearchForm from '../components/SearchForm.tsx'
 import { Empty, ErrorNotice, Loading } from '../components/Status.tsx'
 import { useApiData } from '../hooks/useApiData.ts'
-import { useListParams, usePageInRange } from '../hooks/useListParams.ts'
+import { searchText, useListParams, usePageInRange } from '../hooks/useListParams.ts'
 
 type Availability = '' | 'available' | 'lent'
 
@@ -24,7 +24,7 @@ const AVAILABLE: Record<Availability, boolean | undefined> = {
 export default function BooksPage() {
   const { api } = useAuth()
   const { params, offset, limit, update } = useListParams()
-  const q = params.get('q') ?? ''
+  const q = searchText(params)
   const show = (params.get('show') ?? '') as Availability
   const available = AVAILABLE[show] ?? undefined
 
@@ -87,7 +87,7 @@ export default function BooksPage() {
         </label>
       </div>
 
-      {books.error && <ErrorNotice message={books.error} onRetry={books.reload} />}
+      {books.error && <ErrorNotice message={books.error} onRetry={books.retryable ? books.reload : undefined} />}
       {((books.loading && !books.data) || movingPage) && <Loading what="books" />}
 
       {books.data && !movingPage &&

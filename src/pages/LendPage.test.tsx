@@ -110,6 +110,17 @@ test('a book chosen in advance that does not exist shows an error', async () => 
   mockLending()
   renderApp('/loans/new?book_id=99')
   expect(await screen.findByRole('alert')).toHaveTextContent('Book 99 does not exist')
+  expect(screen.getByRole('link', { name: 'Start again' })).toHaveAttribute('href', '/loans/new')
+  expect(screen.getByRole('link', { name: 'Back to the loans' })).toHaveAttribute('href', '/loans')
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+})
+
+test('an address with an id that cannot exist says so', () => {
+  mockLending()
+  renderApp('/loans/new?book_id=abc&member_id=-3')
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'The book or member in this address does not exist.',
+  )
   expect(screen.getByRole('link', { name: 'Start again' })).toBeInTheDocument()
 })
 

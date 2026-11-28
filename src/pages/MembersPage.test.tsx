@@ -134,6 +134,16 @@ test('a member that does not exist cannot be edited', async () => {
   mockMembers([])
   renderApp('/members/42/edit')
   expect(await screen.findByRole('alert')).toHaveTextContent('Member 42 does not exist')
+  expect(screen.getByRole('heading', { name: 'Member not found' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Back to the members' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+})
+
+test('an address that cannot name a member says so', () => {
+  mockMembers([])
+  renderApp('/members/abc/edit')
+  expect(screen.getByRole('heading', { name: 'Member not found' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Back to the members' })).toBeInTheDocument()
 })
 
 test('a page of members past the end moves to the last page', async () => {
