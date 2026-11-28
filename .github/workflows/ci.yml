@@ -33,6 +33,11 @@ jobs:
       - name: Build
         run: npx vite build
 
+      - name: The admin service (admin/): install, lint, types and tests
+        run: |
+          npm ci --prefix admin
+          npm run check --prefix admin
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -45,7 +50,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start the database, the SD-02 API, the demo data and the app
+      # A throw-away admin for this run only, so the smoke test can check the admin too.
+      - name: Set an admin for this run
+        run: |
+          echo "ADMIN_USERNAME=ci-admin" > .env
+          echo "ADMIN_PASSWORD=$(openssl rand -hex 24)" >> .env
+
+      - name: Start the database, the SD-02 API, the demo data, the admin service and the app
         run: docker compose up --build --detach --wait
 
       - name: Check the running stack through the app's address
