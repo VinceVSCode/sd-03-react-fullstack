@@ -48,7 +48,7 @@ test("a librarian's sign-in does not open the admin pages", async () => {
 
 test('the admin signs in and sees the librarians, with their status', async () => {
   const api = mockAdmin()
-  const { user } = renderApp('/admin')
+  const { user } = renderApp('/admin/librarians')
   await user.type(await screen.findByLabelText('Username'), 'admin')
   await user.type(screen.getByLabelText('Password'), 'right-password-here')
   await user.click(screen.getByRole('button', { name: 'Sign in' }))

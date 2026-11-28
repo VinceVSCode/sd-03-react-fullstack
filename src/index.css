@@ -394,6 +394,14 @@ th {
   vertical-align: middle;
 }
 
+/* The values an edit changed, under its description in the history. */
+.field-changes {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .badge-muted {
   background: var(--bg);
   color: var(--muted);

@@ -21,6 +21,7 @@ export default function AdminLayout() {
             Library <span className="badge badge-admin">Admin</span>
           </span>
           <nav aria-label="Admin">
+            <NavLink to="/admin/changes">Changes</NavLink>
             <NavLink to="/admin/librarians">Librarians</NavLink>
           </nav>
           <div className="account">

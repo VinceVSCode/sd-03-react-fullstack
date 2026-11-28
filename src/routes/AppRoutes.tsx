@@ -2,6 +2,7 @@
 
 import { Navigate, Route, Routes } from 'react-router'
 import AdminLayout from '../admin/AdminLayout.tsx'
+import ChangesPage from '../admin/ChangesPage.tsx'
 import AdminLoginPage from '../admin/AdminLoginPage.tsx'
 import AdminNotFoundPage from '../admin/AdminNotFoundPage.tsx'
 import LibrariansPage from '../admin/LibrariansPage.tsx'
@@ -27,7 +28,8 @@ export default function AppRoutes() {
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
-          <Route index element={<Navigate to="/admin/librarians" replace />} />
+          <Route index element={<Navigate to="/admin/changes" replace />} />
+          <Route path="changes" element={<ChangesPage />} />
           <Route path="librarians" element={<LibrariansPage />} />
           <Route path="librarians/new" element={<NewLibrarianPage />} />
           <Route path="*" element={<AdminNotFoundPage />} />
