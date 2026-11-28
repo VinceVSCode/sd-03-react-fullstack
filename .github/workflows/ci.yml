@@ -33,7 +33,7 @@ jobs:
       - name: Build
         run: npx vite build
 
-      - name: The admin service (admin/): install, lint, types and tests
+      - name: Check the admin service (install, lint, types and tests)
         run: |
           npm ci --prefix admin
           npm run check --prefix admin
